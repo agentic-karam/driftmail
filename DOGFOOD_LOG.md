@@ -93,3 +93,5 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T04:15Z | P6 | Stripe keys into Vercel | PERMISSION_PROMPT (approved) | 16 account-change cards in one run, one outcome unknown. |
 | 2026-11-10T04:15Z | P6 | Missing secrets triage | JUDGMENT_CALL | AUTH_SECRET is unused by the API; CRON_SECRET only gates the daily Tide/decay cron, which fails closed (401). Redeploying now for checkout; secrets added in a follow-up run. |
 | 2026-11-10T04:24Z | P6 | Add AUTH_SECRET/CRON_SECRET (browser) | BROWSER_ISSUE | Both listed for all envs, but the owner saved during takeover, so the browser could not confirm values; verifying CRON_SECRET via authenticated cron call after redeploy. |
+| 2026-11-10T04:32Z | P6 | Verify prod after redeploy 242f9da | TOOL_FAILURE | Checkout OK (cs_test_ session from sandbox). Cron with the generated CRON_SECRET still 401 after the deploy completed: the stored value does not match (saved during owner takeover). |
+| 2026-11-10T04:30Z | P6 | Owner shared CRON/AUTH values he set in Vercel | RECOVERY | Owner values still 401 on deploy 242f9da; likely re-saved after that build. Redeploying. |
