@@ -15,3 +15,5 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T01:06Z | 1 | Typecheck | TOOL_FAILURE | apps/api: `Cannot find name 'console'` (lib ES2022, no node types). |
 | 2026-11-10T01:07Z | 1 | Typecheck | RECOVERY | Added @types/node to apps/api. |
 | 2026-11-10T01:08Z | 1 | Design tokens | JUDGMENT_CALL | Palette: deep-sea navy + bioluminescent cyan accent + seafoam success. Rationale in README. |
+| 2026-11-10T01:10Z | 1 | Lint | TOOL_FAILURE | eslint no-undef on console/process in node scripts. |
+| 2026-11-10T01:11Z | 1 | Lint | RECOVERY | Added `globals` and a node-globals block for scripts/configs/api. |
