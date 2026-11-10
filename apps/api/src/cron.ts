@@ -7,8 +7,9 @@ import type { Deps } from "./deps.js";
 export function cronRoutes(deps: Deps) {
   const r = new Hono();
   r.get("/daily", async (c) => {
-    const secret = deps.env.CRON_SECRET;
-    if (!secret || c.req.header("authorization") !== `Bearer ${secret}`) return c.json({ error: "unauthorized" }, 401);
+    const secret = deps.env.CRON_SECRET?.trim();
+    const got = c.req.header("authorization")?.replace(/^Bearer\s+/i, "").trim();
+    if (!secret || got !== secret) return c.json({ error: "unauthorized" }, 401);
     const db = await deps.db();
     const now = deps.now();
     const day = utcDay(now.getTime());
