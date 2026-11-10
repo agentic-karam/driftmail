@@ -35,5 +35,11 @@ export function cronRoutes(deps: Deps) {
       .onConflictDoUpdate({ target: tideDays.day, set: { decayedCount: decayed, ranAt: now } });
     return c.json({ day, tide: tideForDay(day), washedAshore: decayed });
   });
+  // TEMP diagnostic: shape of the moved Authorization value only (type, length, first 7 chars).
+  r.get("/diag", (c) => {
+    let v: unknown; try { v = (JSON.parse(c.req.header("x-vercel-sc-headers") ?? "{}") as Record<string, unknown>).Authorization; } catch { v = "unparseable"; }
+    const str = typeof v === "string" ? v : JSON.stringify(v) ?? "";
+    return c.json({ type: Array.isArray(v) ? "array" : typeof v, len: str.length, head: str.slice(0, 7) });
+  });
   return r;
 }
