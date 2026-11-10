@@ -214,3 +214,12 @@ describe("purchases (Stripe test mode)", () => {
     expect(again.headers.get("location")).toContain("expired");
   });
 });
+
+import { bearer } from "../src/cron.js";
+import { test as t2, expect as e2 } from "vitest";
+t2("bearer reads Authorization directly or from x-vercel-sc-headers", () => {
+  e2(bearer(new Headers({ authorization: "Bearer abc " }))).toBe("abc");
+  e2(bearer(new Headers({ "x-vercel-sc-headers": JSON.stringify({ Authorization: "Bearer xyz" }) }))).toBe("xyz");
+  e2(bearer(new Headers({ "x-vercel-sc-headers": "nope" }))).toBeUndefined();
+  e2(bearer(new Headers())).toBeUndefined();
+});
