@@ -18,19 +18,43 @@ const ART: Record<string, string> = {
   mending: '<path d="M16 28C0 17 6 3 16 10 26 3 32 17 16 28z" fill="#5EF2A6"/><ellipse cx="10" cy="11" rx="2.6" ry="1.6" fill="#fff" opacity=".7"/>',
   tailwind: '<g stroke="#7DFFC0" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M3 8h18a3 3 0 1 0-3-3M7 16h20a3 3 0 1 1-3 3M3 24h14"/></g>',
 };
-function art(name: string, label: string): HTMLElement {
+function art(name: string, label: string, size = 32): HTMLElement {
   const s = document.createElement("span");
   s.className = "art";
-  s.innerHTML = `<svg viewBox="0 0 32 32" width="40" height="40" role="img" aria-label="${label}">${ART[name] ?? ""}</svg>`;
+  s.innerHTML = `<svg viewBox="0 0 32 32" width="${size}" height="${size}" role="img" aria-label="${label}">${ART[name] ?? ""}</svg>`;
   return s;
 }
 
-function card(name: string, title: string, body: string, tone: "good" | "bad" | "neutral" = "neutral"): HTMLElement {
-  return h("li", { class: `legend ${tone}` }, art(name, title), h("div", {}, h("strong", {}, title), h("p", { class: "muted small" }, body)));
+/** A leading icon chip of fixed size, so every row lines up whatever is inside it. */
+function chip(el: Element): HTMLElement {
+  const c = h("span", { class: "chip-ico" }); c.append(el); return c;
+}
+
+type Tone = "bad" | "good";
+/** A legend card: portrait, name, a plain-words tag of what it does to you, then how to deal with it. */
+function card(name: string, title: string, tag: string, what: string, tip: string, tone: Tone): HTMLElement {
+  return h("li", { class: `legend ${tone}` },
+    h("div", { class: "legend-h" }, art(name, title, 36),
+      h("div", {}, h("strong", {}, title), h("span", { class: `tag ${tone}` }, tag))),
+    h("p", { class: "small" }, what),
+    h("p", { class: "tip small" }, h("span", { class: "tip-k" }, "Tip"), tip));
 }
 
 function section(id: string, title: string, ...kids: HTMLElement[]): HTMLElement {
   return h("section", { class: "help-sec", id, "aria-labelledby": `${id}-h` }, h("h3", { id: `${id}-h` }, title), ...kids);
+}
+
+/** The "this is you" picture: the player's boat with the same ring and tag it wears in game. */
+function meetBoat(): HTMLElement {
+  const you = document.createElement("span");
+  you.className = "you-art";
+  you.innerHTML = `<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><circle cx="32" cy="36" r="22" fill="none" stroke="#3CE7F0" stroke-width="2.5" stroke-dasharray="7 5"/><circle cx="32" cy="36" r="17" fill="#3CE7F0" opacity=".14"/><g transform="translate(16 20)">${ART.player}</g><path d="M32 8 26 1h12z" fill="#3CE7F0"/></svg><span class="you-tag">YOU</span>`;
+  const ghost = document.createElement("span");
+  ghost.className = "you-art ghosty";
+  ghost.innerHTML = `<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><g transform="translate(16 20)">${ART.ghost}</g></svg><span class="you-tag ghost-tag">GHOST</span>`;
+  return h("div", { class: "meet" },
+    h("div", { class: "meet-item" }, you, h("p", { class: "small" }, h("strong", {}, "This is you."), " A white paper boat with a cyan ring and a little arrow showing where it is heading. The camera always follows it.")),
+    h("div", { class: "meet-item" }, ghost, h("p", { class: "small" }, h("strong", {}, "This is the ghost."), " The faded grey boat replays the previous player's run. It can't hurt you and you can't touch it.")));
 }
 
 /**
@@ -39,12 +63,12 @@ function section(id: string, title: string, ...kids: HTMLElement[]): HTMLElement
  */
 export function renderHelp(app: HTMLElement, back: () => void, opts: { firstRun?: boolean; onStart?: () => void } = {}): void {
   const steps = [
-    ["Catch", "You pick up a bottle another player sealed. Its level, traps and note come with it."],
-    ["Uncork", "Read their note and see what they hid for you: a trap, or a gift."],
-    ["Sail", "Steer your paper boat to the glowing cove. Grab shells, dodge creatures. Their ghost sails beside you."],
-    ["Seal", "Pick a trap or gift, place it on the map, write a 40-character note, and send it on."],
+    ["Catch", "Pick up a bottle another player sealed. You get their map, their traps and their note."],
+    ["Uncork", "Read their note and see what they left on the map for you: a trap or a gift."],
+    ["Sail", "Steer your boat to the glowing green cove. Grab shells and dodge creatures on the way."],
+    ["Seal", "Leave your own trap or gift, write a short note (40 characters), and send it on."],
   ] as const;
-  const loop = h("ol", { class: "loop" }, ...steps.map(([t, d], i) => h("li", {}, h("span", { class: "step-n num" }, String(i + 1)), h("div", {}, h("strong", {}, t), h("p", { class: "muted small" }, d)))));
+  const loop = h("ol", { class: "loop" }, ...steps.map(([t, d], i) => h("li", {}, h("div", { class: "loop-h" }, h("span", { class: "step-n num" }, String(i + 1)), h("strong", {}, t)), h("p", { class: "small" }, d))));
 
   const ctl = (ico: string, title: string, rows: [string, string][]) =>
     h("div", { class: "ctl glass-inset" }, h("div", { class: "ctl-h" }, icon(ico, { size: 22 }), h("strong", {}, title)),
@@ -59,37 +83,37 @@ export function renderHelp(app: HTMLElement, back: () => void, opts: { firstRun?
   const nav = h("nav", { class: "help-tabs", "aria-label": "Help sections" });
   const body = h("div", { class: "help-body", tabindex: "0" },
     section("h-what", "What is Driftmail?",
-      h("p", {}, "A message-in-a-bottle roguelite played with strangers. Every run starts from a bottle the last player sealed, and ends with you sealing one for the next. Short runs of about four minutes; bottles link into long chains."),
-      loop),
+      h("p", {}, "A message-in-a-bottle game played with strangers. Each run starts from a bottle the last player sealed and ends with you sealing one for the next. Runs last about four minutes."),
+      meetBoat(), loop),
     section("h-goal", "How to win a run",
       h("ul", { class: "facts" },
-        h("li", {}, art("cove", "The cove"), h("span", {}, h("strong", {}, "Reach the glowing cove"), " for the biggest score.")),
-        h("li", {}, art("shell", "Shell"), h("span", {}, h("strong", {}, "Collect shells"), " along the way for bonus points.")),
-        h("li", {}, icon("heart", { size: 28, cls: "danger" }), h("span", {}, h("strong", {}, "You have 3 hearts."), " Lose them all and you capsize (one revive per run).")),
-        h("li", {}, icon("clock", { size: 28 }), h("span", {}, h("strong", {}, "Outlast the tide:"), " if time runs out you still score what you survived.")),
-        h("li", {}, art("ghost", "Ghost"), h("span", {}, h("strong", {}, "The ghost"), " is the previous sailor's exact run, replayed. Follow it, or find a better line.")))),
+        h("li", {}, chip(art("cove", "The cove", 28)), h("span", {}, h("strong", {}, "Reach the glowing green cove"), " for the biggest score.")),
+        h("li", {}, chip(art("shell", "Shell", 28)), h("span", {}, h("strong", {}, "Collect shells"), " for bonus points. Each one is +1.")),
+        h("li", {}, chip(icon("heart", { size: 24, cls: "danger" })), h("span", {}, h("strong", {}, "You have 3 hearts."), " Lose them all and you capsize (one revive per run).")),
+        h("li", {}, chip(icon("clock", { size: 24 })), h("span", {}, h("strong", {}, "Outlast the tide:"), " if time runs out you still score what you survived.")),
+        h("li", {}, chip(art("ghost", "Ghost", 28)), h("span", {}, h("strong", {}, "The ghost"), " shows the route the last player took. Follow it, or find a faster line.")))),
     section("h-controls", "Controls", controls),
     section("h-creatures", "Creatures",
       h("ul", { class: "legend-list" },
-        card("drifter", "Drifter jellyfish", "Drifts in random directions. Brush it and you lose a heart.", "bad"),
-        card("snapper", "Snapper", "Lunges at you when you come close. Dash past it or keep your distance.", "bad"),
-        card("lantern", "Lantern", "Sits still and pulses an expanding ring. Slip through when the ring has passed.", "bad"))),
+        card("drifter", "Drifter jellyfish", "Enemy · −1 heart", "Floats around slowly in random directions.", "Give it room; it can't chase you.", "bad"),
+        card("snapper", "Snapper", "Enemy · −1 heart", "A fish that lunges at you when you get close.", "Dash past it, or stay out of reach.", "bad"),
+        card("lantern", "Lantern", "Enemy · −1 heart", "Sits still and sends out a glowing ring every few seconds.", "Wait for the ring to pass, then slip by.", "bad"))),
     section("h-traps", "Traps and gifts",
-      h("p", { class: "muted small" }, "Players leave these for each other. Older ones keep drifting down the chain."),
+      h("p", { class: "muted small" }, "Players leave these on the map for whoever catches their bottle next."),
       h("ul", { class: "legend-list" },
-        card("urchin", "Urchin", "Spines. Touch it and lose a heart.", "bad"),
-        card("whirlpool", "Whirlpool", "Drags boats in. The eye hurts. Dash out.", "bad"),
-        card("net", "Drift net", "Slows you to a crawl for a while.", "bad"),
-        card("mine", "Sea mine", "Arms when you get close and bursts after a beat. Keep moving.", "bad"),
-        card("mending", "Mending shell", "Heals one heart.", "good"),
-        card("tailwind", "Tailwind", "A burst of speed for four seconds.", "good"))),
+        card("urchin", "Urchin", "Trap · −1 heart", "A spiky ball that stays put.", "Just steer around it.", "bad"),
+        card("whirlpool", "Whirlpool", "Trap · pulls you in", "Drags nearby boats toward its centre. The centre hurts.", "Dash outward to escape.", "bad"),
+        card("net", "Drift net", "Trap · slows you", "Makes your boat crawl for a few seconds.", "Go around it, especially near enemies.", "bad"),
+        card("mine", "Sea mine", "Trap · −1 heart", "Starts blinking when you get close, then explodes.", "Keep moving once it blinks.", "bad"),
+        card("mending", "Mending shell", "Gift · +1 heart", "Heals one heart when you pick it up.", "At full health it is wasted, so grab it after a hit.", "good"),
+        card("tailwind", "Tailwind", "Gift · speed boost", "Makes you much faster for four seconds.", "Grab it before a long open stretch.", "good"))),
     section("h-tides", "Tides, chains and friends",
       h("ul", { class: "facts" },
-        h("li", {}, icon("wave", { size: 28 }), h("span", {}, h("strong", {}, "Daily Tide."), " Every UTC day the sea changes for everyone: fog, riptides, swarms and more.")),
-        h("li", {}, icon("seal", { size: 28 }), h("span", {}, h("strong", {}, "Chains."), " Bottles link into chains. Leaderboards track the longest chain survived and the most-caught bottle.")),
-        h("li", {}, icon("clock", { size: 28 }), h("span", {}, h("strong", {}, "72-hour tide."), " A bottle nobody catches within 72 hours washes ashore and is archived.")),
-        h("li", {}, icon("link", { size: 28 }), h("span", {}, h("strong", {}, "Seal it for a friend."), " Get a private link so only they can catch it first.")),
-        h("li", {}, icon("offline", { size: 28 }), h("span", {}, h("strong", {}, "Offline practice."), " Install the app and practise anywhere, no connection needed."))),
+        h("li", {}, chip(icon("wave", { size: 24 })), h("span", {}, h("strong", {}, "Daily Tide."), " Every UTC day the sea changes for everyone: fog, riptides, swarms and more.")),
+        h("li", {}, chip(icon("seal", { size: 24 })), h("span", {}, h("strong", {}, "Chains."), " Bottles link into chains. Leaderboards track the longest chain survived and the most-caught bottle.")),
+        h("li", {}, chip(icon("clock", { size: 24 })), h("span", {}, h("strong", {}, "72-hour tide."), " A bottle nobody catches within 72 hours washes ashore and is archived.")),
+        h("li", {}, chip(icon("link", { size: 24 })), h("span", {}, h("strong", {}, "Seal it for a friend."), " Get a private link so only they can catch it first.")),
+        h("li", {}, chip(icon("offline", { size: 24 })), h("span", {}, h("strong", {}, "Offline practice."), " Install the app and practise anywhere, no connection needed."))),
     ),
   );
   for (const [id, label] of [["h-what", "Basics"], ["h-goal", "Goal"], ["h-controls", "Controls"], ["h-creatures", "Creatures"], ["h-traps", "Traps & gifts"], ["h-tides", "Tides"]] as const) {

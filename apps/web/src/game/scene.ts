@@ -65,6 +65,12 @@ export class RunScene extends Phaser.Scene {
   private vignette!: Img;
   private danger!: Img;
   private playerLight!: Img;
+  private youRing!: Img;
+  private youChev!: Img;
+  private youTag!: Phaser.GameObjects.Container;
+  private ghostTag: Phaser.GameObjects.Container | null = null;
+  private tagUntilTick = 0;
+  private heading = -Math.PI / 2;
   private lanternLights: Img[] = [];
   private kelp: Kelp[] = [];
   private look = { x: 0, y: 0 };
@@ -212,6 +218,10 @@ export class RunScene extends Phaser.Scene {
     this.withShadow(this.sprites.player);
     this.playerLight = this.img(px(s.player.x), px(s.player.y), "light").setDepth(6.5).setBlendMode(Phaser.BlendModes.ADD).setTint(dark ? 0x3ce7f0 : 0xffffff).setAlpha(dark ? 0.55 : 0.3);
     this.playerLight.setScale(this.base("light") * 2.2);
+    // Make the player's own boat unmistakable: a ring under it, a heading chevron, and a "YOU" tag.
+    this.youRing = this.img(px(s.player.x), px(s.player.y), "youring").setDepth(6.6).setTint(dark ? 0xffffff : 0x0a7f8f);
+    this.youChev = this.img(px(s.player.x), px(s.player.y), "chev").setDepth(7.1).setAlpha(0).setTint(dark ? 0xffffff : 0x0a7f8f);
+    this.tagUntilTick = 6 * TICK_HZ;
 
     const skin = settings.skin;
     if (skin === "skin_coral" && owns("skin_coral")) this.baseTint = 0xff9a7a;
@@ -255,6 +265,9 @@ export class RunScene extends Phaser.Scene {
     if (lvl.tide === "fog") { this.fog = this.add.image(0, 0, "fogmask"); this.ui.add(this.fog); }
     this.stickGfx = this.add.graphics();
     this.ui.add(this.stickGfx);
+    this.youTag = this.makeTag("YOU", 0x3ce7f0, "#04202A");
+    if (this.sprites.ghost) this.ghostTag = this.makeTag("GHOST", 0xb9c8d8, "#0B1726");
+    if (!settings.reducedMotion) for (let k = 0; k < 3; k++) this.time.delayedCall(250 + k * 420, () => this.addRipple(px(this.sim.player.x), px(this.sim.player.y), 0x3ce7f0, 2));
     this.uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     this.uiCam.ignore(this.world);
     this.cameras.main.ignore(this.ui);
@@ -397,7 +410,7 @@ export class RunScene extends Phaser.Scene {
         case "trap": audio.play("trap", panOf(e.x)); if (e.kind === "mine") { this.burst(e.x, e.y, 0xffb547, 30); if (!reduced) cam.shake(220, 0.01); } break;
         case "pulse": audio.play("pulse", panOf(e.x)); this.addRipple(px(e.x), px(e.y), 0xffb547, 2); break;
         case "dash": audio.play("dash"); this.addRipple(px(this.sim.player.x), px(this.sim.player.y), 0x3ce7f0, 2); this.wake.explode(8); break;
-        case "revive": audio.play("chime"); haptic([30, 40, 60]); break;
+        case "revive": this.tagUntilTick = this.sim.tick + 3 * TICK_HZ; audio.play("chime"); haptic([30, 40, 60]); break;
         case "downed": haptic(120); break;
         case "end": if (e.outcome === "cove") { audio.play("chime"); haptic([20, 40, 20, 40]); } break;
       }
@@ -417,6 +430,27 @@ export class RunScene extends Phaser.Scene {
     this.splash.setParticleTint(tint);
     this.splash.explode(n, px(x), px(y));
     this.addRipple(px(x), px(y), tint, 1.5);
+  }
+  /** A small pill label with a pointer, drawn on the screen-space camera so it stays crisp at any zoom. */
+  private makeTag(label: string, bg: number, fg: string): Phaser.GameObjects.Container {
+    const d = this.pxRatio();
+    const t = this.add.text(0, 0, label, { fontFamily: "Inter, system-ui, sans-serif", fontSize: `${Math.round(12 * d)}px`, fontStyle: "800", color: fg }).setOrigin(0.5).setLetterSpacing(Math.round(d));
+    const w = t.width + 16 * d, hh = t.height + 4 * d;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2, -hh / 2 + 2 * d, w, hh, hh / 2);
+    g.fillStyle(bg, 1).fillRoundedRect(-w / 2, -hh / 2, w, hh, hh / 2);
+    g.fillTriangle(-5 * d, hh / 2 - 1, 5 * d, hh / 2 - 1, 0, hh / 2 + 6 * d);
+    const c = this.add.container(0, 0, [g, t]).setAlpha(0).setData("tip", hh / 2 + 6 * d);
+    this.ui.add(c);
+    return c;
+  }
+  private pxRatio(): number { return this.dpr; }
+  private placeTag(tag: Phaser.GameObjects.Container, sx: number, sy: number, show: boolean, gap: number): void {
+    const reduced = getSettings().reducedMotion;
+    tag.setAlpha(tag.alpha + ((show ? 1 : 0) - tag.alpha) * 0.12);
+    tag.setVisible(tag.alpha > 0.02);
+    const bob = reduced ? 0 : Math.sin(this.t0 / 280) * 3 * this.pxRatio();
+    tag.setPosition(sx, sy - gap - (tag.getData("tip") as number) + bob);
   }
   private addRipple(x: number, y: number, color: number, w = 1.5): void {
     if (this.rippleList.length < 24) this.rippleList.push({ x, y, r: 2, a: 0.8, color, w });
@@ -438,6 +472,15 @@ export class RunScene extends Phaser.Scene {
     if (!reduced) sp.player.y += Math.sin(this.t0 / 260) * 0.6;
     this.playerLight.setPosition(pxX, pxY).setAlpha((getSettings().theme === "dark" ? 0.62 : 0.32) + Math.sin(this.t0 / 400) * 0.05);
     this.wake.emitting = moving && !getSettings().lowFx;
+    this.youRing.setPosition(pxX, pxY).setScale(this.base("youring") * (reduced ? 1 : 1 + Math.sin(this.t0 / 380) * 0.05));
+    if (!reduced) this.youRing.rotation += 0.006;
+    if (moving) {
+      const a = Math.atan2(vy, vx);
+      let da = a - this.heading; da = Math.atan2(Math.sin(da), Math.cos(da));
+      this.heading += da * 0.25;
+    }
+    this.youChev.setPosition(pxX + Math.cos(this.heading) * 17, pxY + Math.sin(this.heading) * 17).setRotation(this.heading)
+      .setScale(this.base("chev")).setAlpha(this.youChev.alpha + ((moving ? 0.95 : 0) - this.youChev.alpha) * 0.15);
     // Camera looks slightly ahead of the boat.
     if (!reduced) {
       this.look.x += ((vx / FP) * 14 - this.look.x) * 0.05;
@@ -493,6 +536,11 @@ export class RunScene extends Phaser.Scene {
     });
     const cam = this.cameras.main;
     const sx = (sp.player.x - cam.worldView.x) * cam.zoom, sy = (sp.player.y - cam.worldView.y) * cam.zoom;
+    this.placeTag(this.youTag, sx, sy, s.tick < this.tagUntilTick && s.outcome === "running", 20 * cam.zoom);
+    if (this.ghostTag && sp.ghost) {
+      const gx = (sp.ghost.x - cam.worldView.x) * cam.zoom, gy = (sp.ghost.y - cam.worldView.y) * cam.zoom;
+      this.placeTag(this.ghostTag, gx, gy, s.tick > TICK_HZ && s.tick < 6 * TICK_HZ && sp.ghost.alpha > 0.3 && Math.hypot(gx - sx, gy - sy) > 60 * this.pxRatio(), 14 * cam.zoom);
+    }
     if (this.fog) this.fog.setPosition(sx, sy).setDisplaySize(cam.width * 2.2, cam.width * 2.2);
     // Danger glow: flashes on a hit, breathes when down to one heart.
     const low = s.player.hp === 1 && !reduced ? 0.18 + Math.sin(this.t0 / 260) * 0.08 : 0;

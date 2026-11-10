@@ -128,6 +128,9 @@ export function makeTextures(scene: Phaser.Scene): void {
   make(scene, "bubble", 6, 6, (c) => { c.strokeStyle = "rgba(220,250,255,0.9)"; c.lineWidth = 0.5; c.beginPath(); c.arc(3, 3, 2.5, 0, Math.PI * 2); c.stroke(); c.fillStyle = "rgba(255,255,255,0.8)"; c.beginPath(); c.arc(2.1, 2, 0.6, 0, Math.PI * 2); c.fill(); }, Math.min(6, TEX_SCALE));
   make(scene, "blob", 32, 32, (c) => { const g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, "rgba(0,4,10,0.9)"); g.addColorStop(0.5, "rgba(0,4,10,0.45)"); g.addColorStop(1, "rgba(0,4,10,0)"); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }, 2);
   make(scene, "light", 64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,0.55)"); g.addColorStop(0.35, "rgba(255,255,255,0.18)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }, 2);
+  // "This is you": a dashed cyan ring under the player's boat, and a chevron showing its heading.
+  make(scene, "youring", 32, 32, (c) => { c.strokeStyle = "rgba(60,231,240,0.95)"; c.lineWidth = 1.6; c.setLineDash([4.2, 3.1]); c.beginPath(); c.arc(16, 16, 14, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); c.fillStyle = "rgba(60,231,240,0.12)"; c.beginPath(); c.arc(16, 16, 13, 0, Math.PI * 2); c.fill(); });
+  make(scene, "chev", 10, 10, (c) => { c.fillStyle = "#3CE7F0"; c.beginPath(); c.moveTo(9.5, 5); c.lineTo(1, 0.8); c.lineTo(3.4, 5); c.lineTo(1, 9.2); c.closePath(); c.fill(); });
   make(scene, "ring", 64, 64, (c) => { c.strokeStyle = "rgba(255,181,71,0.9)"; c.lineWidth = 2; c.beginPath(); c.arc(32, 32, 30, 0, Math.PI * 2); c.stroke(); }, 2);
   make(scene, "kelp", 6, 22, (c) => {
     const g = c.createLinearGradient(0, 22, 0, 0); g.addColorStop(0, "#0E5A4A"); g.addColorStop(1, "#3FD39A");
