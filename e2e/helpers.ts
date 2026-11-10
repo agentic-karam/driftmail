@@ -9,7 +9,7 @@ export async function freshPage(page: Page): Promise<string[]> {
 /** Plays a run to its end with the e2e autopilot, after a few seconds of real input. */
 export async function playRun(page: Page, isMobile: boolean): Promise<void> {
   await page.getByTestId("start-run").click();
-  await expect(page.locator("#stage canvas")).toBeVisible();
+  await expect(page.locator("#stage canvas")).toBeVisible({ timeout: 30_000 }); // texture bake is slow on CI software GL
   await page.waitForFunction(() => Boolean((window as any).driftmailE2E));
   const before = await page.evaluate(() => (window as any).driftmailE2E.probe());
   if (isMobile) {

@@ -11,6 +11,7 @@ test("home renders with today's Tide and no errors", async ({ page }) => {
 });
 
 test("bottle passes between two players, then via a sealed friend link", async ({ browser, isMobile }) => {
+  test.setTimeout(180_000); // three players and two full runs on CI software rendering
   // Player A: catches (empty ocean -> fresh root), plays, seals a bottle with a note.
   const a = await browser.newContext(isMobile ? {} : {});
   const pa = await a.newPage();

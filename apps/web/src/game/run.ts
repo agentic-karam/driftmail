@@ -14,7 +14,9 @@ export interface RunHandle {
  */
 export function renderScale(): number {
   const dpr = window.devicePixelRatio || 1;
-  return Math.max(1, Math.min(dpr, getSettings().lowFx ? 1.5 : 3));
+  // Capped at 2x: above that the extra pixels are invisible at arm's length but cost 2.25x the fill
+  // rate, which mid-range phones (and software GL in CI) pay for in dropped frames.
+  return Math.max(1, Math.min(dpr, getSettings().lowFx ? 1.5 : 2));
 }
 
 export async function launchRun(parent: HTMLElement, params: RunParams): Promise<RunHandle> {
