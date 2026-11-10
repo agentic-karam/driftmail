@@ -18,5 +18,13 @@ export function cronRoutes(deps: Deps) {
       .onConflictDoUpdate({ target: tideDays.day, set: { decayedCount: decayed, ranAt: now } });
     return c.json({ day, tide: tideForDay(day), washedAshore: decayed });
   });
+  // TEMP diagnostic: reveals only whether CRON_SECRET is set, its length and an 8-char hash prefix.
+  r.get("/diag", async (c) => {
+    const raw = deps.env.CRON_SECRET;
+    if (!raw) return c.json({ set: false });
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+    const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return c.json({ set: true, length: raw.length, sha8: hex.slice(0, 8) });
+  });
   return r;
 }
