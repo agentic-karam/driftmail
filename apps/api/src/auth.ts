@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import { devices, magicLinks, players, entitlements } from "@driftmail/db";
-import { isProd, type Deps } from "./deps.js";
+import { isProd, publicOrigin, type Deps } from "./deps.js";
 import { isUuid, playerForDevice } from "./players.js";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -21,7 +21,7 @@ export function authRoutes(deps: Deps) {
     await playerForDevice(db, device);
     const token = randomBytes(32).toString("base64url");
     await db.insert(magicLinks).values({ tokenHash: sha(token), email, deviceId: device, expiresAt: new Date(deps.now().getTime() + 15 * 60_000) });
-    const origin = deps.env.PUBLIC_URL ?? new URL(c.req.url).origin;
+    const origin = publicOrigin(c, deps.env);
     const link = `${origin}/api/auth/verify?token=${token}`;
     if (deps.sendEmail) {
       await deps.sendEmail(email, "Your Driftmail sign-in link", `<p>Tap to sign in to Driftmail and restore your purchases:</p><p><a href="${link}">Sign in</a></p><p>This link expires in 15 minutes.</p>`);

@@ -7,12 +7,13 @@ export interface Settings {
   ui: number;
   muted: boolean;
   haptics: boolean;
+  skin: string;
 }
 const KEY = "driftmail.settings.v1";
 const prefersReduced = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const defaults = (): Settings => ({
   theme: "dark", reducedMotion: prefersReduced(), lowFx: false,
-  music: 0.6, effects: 0.8, ui: 0.6, muted: false, haptics: true,
+  music: 0.6, effects: 0.8, ui: 0.6, muted: false, haptics: true, skin: "default",
 });
 let current: Settings = load();
 const listeners = new Set<(s: Settings) => void>();

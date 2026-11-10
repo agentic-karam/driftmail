@@ -10,9 +10,18 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^6.2.0",
+    "@capacitor/android": "^6.2.3",
+    "@capacitor/core": "^6.2.3",
+    "@capacitor/haptics": "^6.0.3",
+    "@capacitor/ios": "^6.2.3",
     "@driftmail/sim": "*",
     "@driftmail/ui": "*",
     "phaser": "^3.86.0"
   },
-  "devDependencies": { "vite": "^5.4.10" }
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.3",
+    "vite": "^5.4.10",
+    "vite-plugin-pwa": "^0.21.2"
+  }
 }

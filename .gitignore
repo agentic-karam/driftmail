@@ -9,4 +9,8 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 apps/web/android/app/build/
+apps/web/android/.gradle/
+apps/web/ios/App/Pods/
+apps/web/ios/App/App/public/
+apps/web/android/app/src/main/assets/public/
 .parity/

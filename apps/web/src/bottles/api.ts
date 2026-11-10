@@ -1,3 +1,4 @@
+import { apiUrl } from "../apiBase.js";
 import type { Bottle, BottleSource, SealRequest } from "./types.js";
 import { deviceId } from "../identity.js";
 
@@ -5,7 +6,7 @@ import { deviceId } from "../identity.js";
 export class ApiBottleSource implements BottleSource {
   readonly online = true;
   private async call<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const r = await fetch(`/api${path}`, { ...init, headers: { "content-type": "application/json", "x-device-id": deviceId(), ...(init.headers ?? {}) } });
+    const r = await fetch(apiUrl(path), { ...init, headers: { "content-type": "application/json", "x-device-id": deviceId(), ...(init.headers ?? {}) } });
     const body = (await r.json().catch(() => ({}))) as T & { error?: string };
     if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
     return body;

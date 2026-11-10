@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { sql } from "drizzle-orm";
 import { rowsOf } from "@driftmail/db";
-import type { Deps } from "./deps.js";
+import { publicOrigin, type Deps } from "./deps.js";
 import { isUuid, playerForDevice } from "./players.js";
 
 export const SKUS = {
@@ -41,7 +41,7 @@ export function paymentRoutes(deps: Deps) {
     if (!sku || !(sku in SKUS)) return c.json({ error: "unknown item" }, 400);
     const item = SKUS[sku as Sku];
     const playerId = await playerForDevice(await deps.db(), device);
-    const origin = deps.env.PUBLIC_URL ?? new URL(c.req.url).origin;
+    const origin = publicOrigin(c, deps.env);
     let stripe: StripeLike;
     try { stripe = await stripeFor(deps); } catch (e) { return c.json({ error: (e as Error).message }, 503); }
     const session = await stripe.checkout.sessions.create({

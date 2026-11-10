@@ -38,3 +38,12 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T02:50Z | 4 | Typecheck | TOOL_FAILURE | `Db` typed with `any` relations made `db.query.*` possibly undefined. RECOVERY: typed with ExtractTablesWithRelations<Schema>. |
 | 2026-11-10T02:52Z | 4/6 | Chaos (local) | RECOVERY | Tampered replays (edited score, edited inputs) rejected with 422; same Stripe webhook 5x grants exactly once (4 duplicates). Both as automated tests on PGlite; to be re-run against Neon. |
 | 2026-11-10T02:55Z | 5 | Vercel config | JUDGMENT_CALL | Single Vercel project: static web + one Hono function at api/index.ts; build migrates the deployment's DB first. Unverified until I have a Vercel project. |
+| 2026-11-10T03:05Z | 6/7 | Client wiring | TOOL_FAILURE | A broad string replace in main.ts matched every `renderHome();` call and broke the file. |
+| 2026-11-10T03:06Z | 6/7 | Client wiring | RECOVERY | `git checkout` the file and re-applied edits with an exact-count assertion per replacement. |
+| 2026-11-10T03:08Z | 7 | Ads design | JUDGMENT_CALL | Web IMA has no native "rewarded" format, so the revive plays Google's sample linear VAST tag and rewards on COMPLETE; closing early gives no revive. If the ad cannot load (blocked/offline), the revive is still granted rather than punishing the player. |
+| 2026-11-10T03:15Z | 8 | E2E | TOOL_FAILURE | Share link and magic link pointed at the API port (localhost:8787) behind the Vite proxy. |
+| 2026-11-10T03:16Z | 8 | E2E | RECOVERY | Links now use PUBLIC_URL, else x-forwarded-host, else the browser Origin header. |
+| 2026-11-10T03:17Z | 8 | E2E | TOOL_FAILURE | Friend link consumed before the online/offline check finished, so it fell into the offline chain. RECOVERY: only consume `?b=` once the source is known. |
+| 2026-11-10T03:20Z | 8 | E2E offline | BROWSER_ISSUE | SW reported "activated" but did not yet control the page/precache; offline reload gave ERR_INTERNET_DISCONNECTED. RECOVERY: wait for `serviceWorker.ready`, a controller, and the Phaser chunk in cache. |
+| 2026-11-10T03:25Z | 8 | E2E | RECOVERY | Chromium 10/10 and Pixel 7 6/6 (+ visual baselines on Chromium) green locally, incl. two-device bottle pass and sealed friend link. Firefox/WebKit/iPhone 14 run in CI only. |
+| 2026-11-10T03:28Z | 8 | Capacitor | TOOL_FAILURE | No JDK/Android SDK or macOS in the sandbox: `cap add android/ios` generated projects, but the APK and iOS compile can only run in CI (ubuntu + temurin 17; macos-14, continue-on-error). |

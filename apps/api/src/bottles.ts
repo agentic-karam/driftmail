@@ -7,7 +7,7 @@ import {
   MAX_PLACEMENTS, PLACEMENT_KINDS, type Placement, type Replay,
 } from "@driftmail/sim";
 import { bottles, catches, ancestry, descendantCount } from "@driftmail/db";
-import type { Deps } from "./deps.js";
+import { publicOrigin, type Deps } from "./deps.js";
 import { isUuid, playerForDevice } from "./players.js";
 
 const DECAY_MS = 72 * 3600_000;
@@ -135,7 +135,7 @@ export function bottleRoutes(deps: Deps) {
     }).returning();
     if (!row) return c.json({ error: "insert failed" }, 500);
     if (!rootId) await db.update(bottles).set({ rootId: row.id }).where(eq(bottles.id, row.id));
-    const origin = deps.env.PUBLIC_URL ?? new URL(c.req.url).origin;
+    const origin = publicOrigin(c, deps.env);
     return c.json({ bottle: toClient(row), ...(shareCode ? { shareUrl: `${origin}/?b=${shareCode}` } : {}) }, 201);
   });
 

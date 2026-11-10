@@ -1,12 +1,13 @@
 import Phaser from "phaser";
 import {
-  createSim, step, isFinished, resultOf, FixedStepLoop, ReplayRecorder, ghostTrack, TICK_HZ, TILE, FP, MAX_TICKS,
+  createSim, step, isFinished, dirTo, encodeInput, IN_REVIVE, resultOf, FixedStepLoop, ReplayRecorder, ghostTrack, TICK_HZ, TILE, FP, MAX_TICKS,
   type SimConfig, type SimState, type Replay, type RunResult, type SimEvent,
 } from "@driftmail/sim";
 import { InputHub } from "./input.js";
 import { makeTextures } from "./textures.js";
 import { audio } from "../audio.js";
 import { getSettings, haptic } from "../settings.js";
+import { owns } from "../account.js";
 
 export interface RunHooks {
   onHud(h: { hp: number; shells: number; secondsLeft: number; dashReady: boolean; outcome: string }): void;
@@ -111,6 +112,9 @@ export class RunScene extends Phaser.Scene {
       ghost: null,
       player: this.add.image(px(s.player.x), px(s.player.y), "player").setDepth(5),
     };
+    const skin = getSettings().skin;
+    if (skin === "skin_coral" && owns("skin_coral")) this.baseTint = 0xff9a7a;
+    if (skin === "skin_aurora" && owns("skin_aurora")) this.aurora = true;
     if (ghost) {
       try {
         this.ghostPts = ghostTrack(ghost);
@@ -167,8 +171,33 @@ export class RunScene extends Phaser.Scene {
   }
   private worldSize = { W: 448, H: 704 };
 
+  /** Test-only autopilot (e2e builds): steers to the cove at high speed with real, recorded inputs. */
+  turbo = false;
+  private autopilotInput(): number {
+    const s = this.sim;
+    if (s.outcome === "downed") return IN_REVIVE;
+    const lvl = s.level;
+    const dir = dirTo(lvl.cove.tx * TILE + TILE / 2 - s.player.x, lvl.cove.ty * TILE + TILE / 2 - s.player.y);
+    const wiggle = (s.tick >> 5) % 3 === 0 ? ((s.tick >> 7) % 2 ? 6 : -6) : 0;
+    return encodeInput((dir + wiggle) & 31, true, s.tick % 97 === 0);
+  }
+  probe(): { x: number; y: number; tick: number; outcome: string } {
+    return { x: this.sim.player.x, y: this.sim.player.y, tick: this.sim.tick, outcome: this.sim.outcome };
+  }
+
   override update(_time: number, delta: number): void {
     if (this.paused || this.ended) return;
+    if (this.turbo) {
+      for (let i = 0; i < 600 && !isFinished(this.sim); i++) {
+        const input = this.autopilotInput();
+        this.prev = { x: this.sim.player.x, y: this.sim.player.y };
+        this.recorder.record(input);
+        step(this.sim, input);
+      }
+      if (isFinished(this.sim)) { this.finish(); return; }
+      this.render(1);
+      return;
+    }
     const { steps } = this.loop.advance(delta);
     for (let i = 0; i < steps; i++) {
       if (this.hitStop > 0) { this.hitStop--; continue; } // hit-stop freezes sim ticks for 3 frames
@@ -184,6 +213,8 @@ export class RunScene extends Phaser.Scene {
     this.render(this.loop.advance(0).alpha);
   }
   private downedShown = false;
+  private baseTint = 0xffffff;
+  private aurora = false;
 
   private finish(): void {
     this.ended = true;
@@ -231,7 +262,8 @@ export class RunScene extends Phaser.Scene {
     sp.player.setPosition(px(lerp(this.prev.x, s.player.x)), px(lerp(this.prev.y, s.player.y)));
     sp.player.setRotation(((s.player.dir / 32) * Math.PI * 2) + Math.PI / 2 - Math.PI / 2);
     sp.player.setAlpha(s.player.iframes > 0 && (s.tick >> 2) % 2 ? 0.4 : 1);
-    sp.player.setTint(s.player.tailwind > 0 ? 0x5ef2a6 : s.player.slow > 0 ? 0x8db3c7 : 0xffffff);
+    const skinTint = this.aurora ? Phaser.Display.Color.HSVToRGB(((s.tick / 240) % 1) * 0.35 + 0.4, 0.45, 1).color : this.baseTint;
+    sp.player.setTint(s.player.tailwind > 0 ? 0x5ef2a6 : s.player.slow > 0 ? 0x8db3c7 : skinTint);
     s.enemies.forEach((e, i) => {
       const im = sp.enemies[i];
       if (!im) return;

@@ -22,6 +22,12 @@ export async function launchRun(parent: HTMLElement, params: RunParams): Promise
   await new Promise<void>((r) => game.events.once(Phaser.Core.Events.READY, () => r()));
   game.scene.add("run", RunScene, true, params);
   const scene = () => game.scene.getScene("run") as RunScene;
+  if (import.meta.env.VITE_E2E === "1") {
+    (window as unknown as { driftmailE2E: unknown }).driftmailE2E = {
+      autopilot: () => { scene().turbo = true; },
+      probe: () => scene().probe(),
+    };
+  }
   return {
     revive: () => scene().revive(),
     togglePause: () => { const s = scene(); s.setPaused(!(s as unknown as { paused: boolean }).paused); },

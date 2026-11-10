@@ -8,6 +8,8 @@ import { springIn } from "./ui/spring.js";
 import { LocalBottleSource } from "./bottles/local.js";
 import type { Bottle, BottleSource } from "./bottles/types.js";
 import { pickSource } from "./bottles/pick.js";
+import { renderShop, renderSignIn, renderLeaderboards, renderChain } from "./ui/extra.js";
+import { refreshMe } from "./account.js";
 
 const style = document.createElement("style");
 style.textContent = tokensCss();
@@ -18,7 +20,8 @@ const app = document.querySelector<HTMLElement>("#app") as HTMLElement;
 const todayTide = tideForDay(utcDay(Date.now()));
 document.documentElement.dataset.tide = todayTide;
 let source: BottleSource = new LocalBottleSource();
-void pickSource().then((s) => { source = s; renderHome(); });
+let sourceReady = false;
+void pickSource().then((s) => { source = s; sourceReady = true; renderHome(); });
 
 const unlock = () => { audio.unlock(); window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
 window.addEventListener("pointerdown", unlock);
@@ -51,6 +54,16 @@ export function renderHome(): void {
   catchBtn.onclick = () => void catchAndUncork(source);
   practice.onclick = () => void catchAndUncork(new LocalBottleSource());
   settingsBtn.onclick = () => renderSettings();
+  const extra = h("div", { class: "row small" });
+  if (source.online) {
+    const boards = h("button", { class: "btn-ghost", "data-testid": "boards" }, "Leaderboards");
+    const shop = h("button", { class: "btn-ghost", "data-testid": "shop" }, "Shop");
+    const signin = h("button", { class: "btn-ghost", "data-testid": "signin" }, "Sign in");
+    boards.onclick = () => void renderLeaderboards(app, renderHome);
+    shop.onclick = () => void renderShop(app, renderHome);
+    signin.onclick = () => void renderSignIn(app, renderHome);
+    extra.append(boards, shop, signin);
+  }
   const shareCode = new URLSearchParams(location.search).get("b");
   const panel = h("section", { class: "glass panel" },
     h("div", { class: "logo", "aria-hidden": "true" }, "\u{1F37E}"),
@@ -58,10 +71,12 @@ export function renderHome(): void {
     h("p", { class: "muted" }, "Catch a stranger's bottle. Survive what they left you. Seal one for the next."),
     tideChip(),
     h("div", { class: "row" }, catchBtn, practice),
+    extra,
     h("div", { class: "row small" }, settingsBtn, h("span", { class: "muted" }, source.online ? "Online ocean" : "Offline: practice chain")),
   );
   screen(panel);
-  if (shareCode) { history.replaceState(null, "", location.pathname); void catchAndUncork(source, shareCode); }
+  // Wait until we know whether the online ocean is reachable before consuming a friend link.
+  if (shareCode && sourceReady) { history.replaceState(null, "", location.pathname); void catchAndUncork(source, shareCode); }
 }
 
 async function catchAndUncork(src: BottleSource, shareCode?: string): Promise<void> {
@@ -80,6 +95,8 @@ function renderUncork(src: BottleSource, b: Bottle): void {
   const go = h("button", { class: "btn-primary", "data-testid": "start-run" }, "Set sail");
   const back = h("button", { class: "btn-ghost" }, "Back");
   back.onclick = () => renderHome();
+  const trace = src.online && b.depth > 0 ? h("button", { class: "btn-ghost", "data-testid": "trace" }, "Trace ancestry") : null;
+  if (trace) trace.onclick = () => void renderChain(app, b.id, () => renderUncork(src, b));
   const tide = TIDE_INFO[todayTide];
   const panel = h("section", { class: "glass panel uncork" },
     cork,
@@ -87,7 +104,7 @@ function renderUncork(src: BottleSource, b: Bottle): void {
     note,
     h("p", { class: "muted" }, `Left for you: ${placement}`),
     h("p", { class: "muted small" }, `${b.inheritedPlacements.length} older ${b.inheritedPlacements.length === 1 ? "trap or gift" : "traps and gifts"} still drift here \u00B7 Tide: ${tide.name}`),
-    h("div", { class: "row" }, go, back),
+    h("div", { class: "row" }, go, back, trace),
   );
   screen(panel);
   if (!getSettings().reducedMotion) panel.classList.add("uncorking");
@@ -237,6 +254,26 @@ function renderSettings(): void {
     toggle("muted", "Mute all"), toggle("reducedMotion", "Reduce motion (no shake, parallax or heavy particles)"),
     toggle("lowFx", "Low effects (no blur)"), toggle("haptics", "Haptics"),
     h("div", { class: "row" }, theme, back)));
+}
+
+// Returning from Stripe Checkout or a magic link.
+const qs = new URLSearchParams(location.search);
+if (qs.has("purchase") || qs.has("signin")) {
+  const kind = qs.get("purchase") ?? `signin-${qs.get("signin")}`;
+  history.replaceState(null, "", location.pathname);
+  void refreshMe().then((me) => {
+    const msg = kind === "success" ? (me?.adFree ? "Thank you! Ads are off everywhere." : "Purchase received. It may take a moment to appear.")
+      : kind === "signin-ok" ? "Signed in. Your purchases are restored." : kind === "signin-expired" ? "That link expired. Ask for a new one." : "Checkout cancelled.";
+    toast(msg);
+    if (kind === "success") { audio.unlock(); audio.play("chime"); haptic([20, 40, 20]); }
+  });
+} else void refreshMe();
+
+function toast(text: string): void {
+  const t = h("div", { class: "toast glass", role: "status", "data-testid": "toast" }, text);
+  document.body.append(t);
+  springIn(t, { from: -12 });
+  setTimeout(() => t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(() => t.remove()), 4200);
 }
 
 renderHome();
