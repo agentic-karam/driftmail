@@ -24,3 +24,10 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T01:27Z | 2 | Browser parity | RECOVERY | 1,000/1,000 seeds identical in Node 24 and headless Chromium 158 (master seed 1153227191). |
 | 2026-11-10T01:29Z | 2 | Browser parity | TOOL_FAILURE | Firefox/WebKit cannot launch in the sandbox: missing libgtk-3/libXcursor and no root for `playwright install-deps`. |
 | 2026-11-10T01:30Z | 2 | Browser parity | JUDGMENT_CALL | Firefox and WebKit parity moved to a CI matrix job (`--with-deps` on GitHub runners). |
+| 2026-11-10T01:33Z | 1-2 | Posting asks on SWO-4770 | PERMISSION_PROMPT | First Linear comment write held for owner approval (~2 min). Approved. |
+| 2026-11-10T01:50Z | 3 | Rendering design | JUDGMENT_CALL | Phaser only renders; all rules live in packages/sim so the server can re-simulate. Phaser is lazy-loaded on "Set sail": initial page 14 KB gzip, Phaser chunk 348 KB gzip. |
+| 2026-11-10T01:52Z | 3 | Audio | JUDGMENT_CALL | All music and SFX are synthesised live with Web Audio (no sample files), so every sound is original and nothing needs lazy-loading. |
+| 2026-11-10T02:05Z | 3 | Playtest in headless Chromium | BROWSER_ISSUE | /api/health 500 through the Vite proxy (no API running); client fell back to offline practice as designed. |
+| 2026-11-10T02:08Z | 3 | Visual review | TOOL_FAILURE | Can't view my own sandbox screenshots directly; had to save them (quietly) to the Library and hand them to a vision subagent. |
+| 2026-11-10T02:12Z | 3 | Visual review | RECOVERY | Fixed: level pinned left on desktop (camera bounds now expand and centre), uncork scroll rendered as a blank square, low-contrast pause button. |
+| 2026-11-10T02:16Z | 3 | Visual review | JUDGMENT_CALL | Second vision review claimed the level was still pinned left; measured canvas pixels instead (content spans x=256..1176 of 1440, centred). Trusted the measurement. |
