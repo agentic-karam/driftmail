@@ -18,7 +18,7 @@ export default defineConfig({
     { name: "iphone14", use: { ...devices["iPhone 14"] } },
   ],
   webServer: process.env.E2E_BASE_URL ? undefined : [
-    { command: "npm run dev -w @driftmail/api", url: "http://localhost:8787/api/health", reuseExistingServer: !process.env.CI, env: { CRON_SECRET: "e2e" } },
+    { command: "npm run dev -w @driftmail/api", url: "http://localhost:8787/api/health", reuseExistingServer: !process.env.CI, env: { CRON_SECRET: "e2e", API_LOG: "1" }, stdout: "pipe" },
     { command: `npm run preview -w @driftmail/web -- --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: !process.env.CI },
   ],
 });

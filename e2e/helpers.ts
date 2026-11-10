@@ -48,6 +48,16 @@ export async function placeAndSeal(page: Page, opts: { note: string; friend?: bo
   }
   await page.getByTestId("note-input").fill(opts.note);
   if (opts.friend) await page.getByLabel(/Seal it for a friend/).check();
+  const log: string[] = [];
+  page.on("console", (m) => log.push(`console.${m.type()}: ${m.text()}`));
+  page.on("request", (r) => { if (r.url().includes("/api/")) log.push(`req ${r.method()} ${r.url()} ${r.postData()?.length ?? 0}B`); });
+  page.on("requestfinished", (r) => { if (r.url().includes("/api/")) log.push(`done ${r.url()}`); });
+  page.on("requestfailed", (r) => log.push(`FAILED ${r.url()} ${r.failure()?.errorText}`));
   await page.getByTestId("seal").click();
-  await expect(page.getByRole("heading", { name: "Bottle sealed" })).toBeVisible();
+  try {
+    await expect(page.getByRole("heading", { name: "Bottle sealed" })).toBeVisible({ timeout: 20_000 });
+  } catch (e) {
+    console.log(`[seal diagnostics]\n${log.join("\n")}\nseal button: ${await page.getByTestId("seal").textContent()}`);
+    throw e;
+  }
 }

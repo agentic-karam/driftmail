@@ -5,7 +5,7 @@ export interface Env {
   VERCEL_ENV?: string;
   PUBLIC_URL?: string;
   DATABASE_URL?: string;
-  CRON_SECRET?: string;
+  CRON_SECRET?: string; API_LOG?: string;
   EMAIL_API_KEY?: string;
   EMAIL_FROM?: string;
   STRIPE_SECRET_KEY?: string;
