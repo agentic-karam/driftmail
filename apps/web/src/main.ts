@@ -10,6 +10,9 @@ import type { Bottle, BottleSource } from "./bottles/types.js";
 import { pickSource } from "./bottles/pick.js";
 import { renderShop, renderSignIn, renderLeaderboards, renderChain } from "./ui/extra.js";
 import { refreshMe } from "./account.js";
+import { icon, logoMark } from "./ui/icons.js";
+import { renderHelp, helpSeen } from "./ui/help.js";
+import "./ui/ui.css";
 
 const style = document.createElement("style");
 style.textContent = tokensCss();
@@ -44,35 +47,43 @@ const DESC: Record<PlacementKind, string> = {
 
 function tideChip(): HTMLElement {
   const t = TIDE_INFO[todayTide];
-  return h("div", { class: "tide-chip glow", role: "status", "aria-label": `Today's tide: ${t.name}. ${t.blurb}` }, h("span", { class: "tide-dot" }), h("strong", {}, t.name), h("span", { class: "muted" }, t.blurb));
+  return h("div", { class: "tide-chip glow", role: "status", "aria-label": `Today's tide: ${t.name}. ${t.blurb}` }, h("span", { class: "tide-title" }, h("span", { class: "tide-dot" }), h("strong", {}, `Today’s tide: ${t.name}`)), h("span", { class: "muted small" }, t.blurb));
+}
+
+function navBtn(ico: string, label: string, testid: string, onclick: () => void): HTMLElement {
+  const b = h("button", { class: "nav-btn", "data-testid": testid }, icon(ico, { size: 22 }), h("span", {}, label));
+  b.onclick = onclick;
+  return b;
 }
 
 export function renderHome(): void {
-  const catchBtn = h("button", { class: "btn-primary", "data-testid": "catch" }, "Catch a bottle");
-  const practice = h("button", { class: "btn-glass", "data-testid": "practice" }, "Practice offline");
-  const settingsBtn = h("button", { class: "btn-ghost", "aria-label": "Settings", "data-testid": "settings" }, "Settings");
+  const catchBtn = h("button", { class: "btn-primary btn-xl", "data-testid": "catch" }, icon("seal", { size: 22 }), h("span", {}, "Catch a bottle"));
+  const practice = h("button", { class: "btn-glass", "data-testid": "practice" }, icon("offline", { size: 20 }), h("span", {}, "Practice offline"));
+  // First visit: the guide is highlighted, never forced, so players can jump straight in.
+  const fresh = !helpSeen();
+  const helpBtn = h("button", { class: `btn-glass${fresh ? " new" : ""}`, "data-testid": "help" }, icon("help", { size: 20 }), h("span", {}, fresh ? "New? How to play" : "How to play"));
   catchBtn.onclick = () => void catchAndUncork(source);
   practice.onclick = () => void catchAndUncork(new LocalBottleSource());
-  settingsBtn.onclick = () => renderSettings();
-  const extra = h("div", { class: "row small" });
+  helpBtn.onclick = () => renderHelp(app, renderHome, { firstRun: fresh, onStart: () => void catchAndUncork(source) });
+  const nav = h("nav", { class: "home-nav", "aria-label": "More" });
   if (source.online) {
-    const boards = h("button", { class: "btn-ghost", "data-testid": "boards" }, "Leaderboards");
-    const shop = h("button", { class: "btn-ghost", "data-testid": "shop" }, "Shop");
-    const signin = h("button", { class: "btn-ghost", "data-testid": "signin" }, "Sign in");
-    boards.onclick = () => void renderLeaderboards(app, renderHome);
-    shop.onclick = () => void renderShop(app, renderHome);
-    signin.onclick = () => void renderSignIn(app, renderHome);
-    extra.append(boards, shop, signin);
+    nav.append(
+      navBtn("trophy", "Leaderboards", "boards", () => void renderLeaderboards(app, renderHome)),
+      navBtn("bag", "Shop", "shop", () => void renderShop(app, renderHome)),
+      navBtn("user", "Sign in", "signin", () => void renderSignIn(app, renderHome)),
+    );
   }
+  nav.append(navBtn("gear", "Settings", "settings", () => renderSettings()));
   const shareCode = new URLSearchParams(location.search).get("b");
-  const panel = h("section", { class: "glass panel" },
-    h("div", { class: "logo", "aria-hidden": "true" }, "\u{1F37E}"),
+  const status = h("span", { class: `conn ${source.online ? "on" : "off"}` }, h("span", { class: "conn-dot", "aria-hidden": "true" }), source.online ? "Online ocean" : "Offline: practice chain");
+  const panel = h("section", { class: "glass panel home" },
+    h("div", { class: "logo" }, logoMark(112)),
     h("h1", {}, "Driftmail"),
-    h("p", { class: "muted" }, "Catch a stranger's bottle. Survive what they left you. Seal one for the next."),
+    h("p", { class: "tagline" }, "Catch a stranger's bottle. Survive what they left you. Seal one for the next."),
     tideChip(),
-    h("div", { class: "row" }, catchBtn, practice),
-    extra,
-    h("div", { class: "row small" }, settingsBtn, h("span", { class: "muted" }, source.online ? "Online ocean" : "Offline: practice chain")),
+    h("div", { class: "cta" }, catchBtn, h("div", { class: "cta-row" }, practice, helpBtn)),
+    nav,
+    h("div", { class: "home-foot small" }, status),
   );
   screen(panel);
   // Wait until we know whether the online ocean is reachable before consuming a friend link.
@@ -115,9 +126,16 @@ function renderUncork(src: BottleSource, b: Bottle): void {
 async function startRun(src: BottleSource, b: Bottle): Promise<void> {
   const placements = [...b.inheritedPlacements, ...(b.placement ? [b.placement] : [])].slice(-MAX_PLACEMENTS);
   const cfg = { levelSeed: b.levelSeed, tide: todayTide, placements };
-  const hud = h("div", { class: "hud glass", "data-testid": "hud", "aria-live": "off" });
+  const hearts = h("span", { class: "hearts", role: "img", "aria-label": "3 of 3 hearts" }, icon("heart", { size: 18 }), icon("heart", { size: 18 }), icon("heart", { size: 18 }));
+  const shellNum = h("span", { class: "num" }, "0");
+  const shellEl = h("span", { class: "hud-stat", "aria-label": "Shells" }, icon("shell", { size: 18 }), shellNum);
+  const timeNum = h("span", { class: "num" }, "4:00");
+  const timeEl = h("span", { class: "hud-stat", "aria-label": "Time left" }, icon("clock", { size: 18 }), timeNum);
+  const dashEl = h("span", { class: "dash", "aria-label": "Dash" }, icon("zap", { size: 16 }), h("span", {}, "Dash"));
+  const hud = h("div", { class: "hud glass", "data-testid": "hud", "aria-live": "off" }, hearts, shellEl, timeEl, dashEl);
+  let lastHud = "", prevHp = 3, prevShells = 0;
   const stage = h("div", { id: "stage", "data-testid": "stage" });
-  const pauseBtn = h("button", { class: "btn-ghost hud-pause", "aria-label": "Pause" }, "II");
+  const pauseBtn = h("button", { class: "icon-btn hud-pause", "aria-label": "Pause" }, icon("pause"));
   app.replaceChildren(stage, hud, pauseBtn);
   document.body.classList.add("in-run");
   const { launchRun } = await import("./game/run.js");
@@ -125,10 +143,20 @@ async function startRun(src: BottleSource, b: Bottle): Promise<void> {
     cfg, ghost: b.replay,
     hooks: {
       onHud: (s) => {
-        hud.innerHTML = `<span class="hearts" aria-label="${s.hp} hearts">${"\u2665".repeat(s.hp)}<span class="lost">${"\u2665".repeat(Math.max(0, 3 - s.hp))}</span></span><span class="num" aria-label="shells">\u{1F41A} ${s.shells}</span><span class="num" aria-label="time left">${Math.floor(s.secondsLeft / 60)}:${String(s.secondsLeft % 60).padStart(2, "0")}</span><span class="dash ${s.dashReady ? "ready" : ""}">Dash</span>`;
+        const key = `${s.hp}|${s.shells}|${s.secondsLeft}|${s.dashReady}`;
+        if (key === lastHud) return;
+        if (s.hp < prevHp) { hearts.classList.remove("hurt"); void hearts.offsetWidth; hearts.classList.add("hurt"); }
+        if (s.shells > prevShells) { shellEl.classList.remove("bump"); void shellEl.offsetWidth; shellEl.classList.add("bump"); }
+        prevHp = s.hp; prevShells = s.shells; lastHud = key;
+        hearts.setAttribute("aria-label", `${s.hp} of 3 hearts`);
+        [...hearts.children].forEach((el, i) => el.classList.toggle("lost", i >= s.hp));
+        shellNum.textContent = String(s.shells);
+        timeNum.textContent = `${Math.floor(s.secondsLeft / 60)}:${String(s.secondsLeft % 60).padStart(2, "0")}`;
+        timeEl.classList.toggle("low", s.secondsLeft <= 30);
+        dashEl.classList.toggle("ready", s.dashReady);
       },
       onDowned: (canRevive) => renderDowned(canRevive, () => run.revive()),
-      onEnd: (result, replay) => { run.destroy(); document.body.classList.remove("in-run"); renderSeal(src, b, result, replay); },
+      onEnd: (result, replay) => { audio.setDanger(0); run.destroy(); document.body.classList.remove("in-run"); renderSeal(src, b, result, replay); },
     },
   });
   pauseBtn.onclick = () => run.togglePause();
@@ -142,7 +170,7 @@ async function startRun(src: BottleSource, b: Bottle): Promise<void> {
     const quit = h("button", { class: "btn-ghost" }, "Abandon run");
     const ov = h("div", { class: "overlay pause" }, h("section", { class: "glass panel" }, h("h2", {}, "Paused"), h("div", { class: "row" }, resume, quit)));
     resume.onclick = () => run.togglePause();
-    quit.onclick = () => { window.removeEventListener("driftmail:pause", onPause); run.destroy(); document.body.classList.remove("in-run"); renderHome(); };
+    quit.onclick = () => { window.removeEventListener("driftmail:pause", onPause); audio.setDanger(0); run.destroy(); document.body.classList.remove("in-run"); renderHome(); };
     app.append(ov); springIn(ov.firstElementChild as HTMLElement); resume.focus();
   }
 }

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- ad-hoc smoke script reading untyped JSON */
 /**
  * Deployed-API smoke + chaos check (run with: npx tsx scripts/prod-smoke.ts <base-url>).
  * Device A seals a root bottle from a bot-played, server-verifiable replay; a tampered copy must be

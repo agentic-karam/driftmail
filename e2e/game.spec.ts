@@ -72,3 +72,13 @@ test("magic-link sign-in round trip (preview mode)", async ({ page }) => {
   await page.getByTestId("dev-link").click();
   await expect(page.getByTestId("toast")).toContainText("Signed in");
 });
+
+test("how to play guide explains the game and closes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("help").click();
+  const help = page.getByTestId("help");
+  await expect(help.getByRole("heading", { name: "How to play" })).toBeVisible();
+  for (const s of ["What is Driftmail?", "How to win a run", "Controls", "Creatures", "Traps and gifts"]) await expect(help.getByRole("heading", { name: s })).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Driftmail" })).toBeVisible();
+});
