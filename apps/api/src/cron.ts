@@ -9,6 +9,10 @@ import type { Deps } from "./deps.js";
  * A forged x-vercel-sc-headers is harmless: it still has to carry the secret.
  */
 export function bearer(h: Headers): string | undefined {
+  // Manual triggers: Vercel replaces an incoming Authorization header with its own token on this
+  // deployment, so callers may send the secret in x-cron-secret instead.
+  const direct = h.get("x-cron-secret")?.trim();
+  if (direct) return direct;
   let raw = h.get("authorization") ?? undefined;
   if (!raw) {
     try {
@@ -26,7 +30,7 @@ export function cronRoutes(deps: Deps) {
   r.get("/daily", async (c) => {
     const secret = deps.env.CRON_SECRET?.trim();
     const got = bearer(c.req.raw.headers);
-    if (!secret || got !== secret) return c.json({ error: "unauthorized" }, 401);
+    if (!secret || !got || got.length !== secret.length || got !== secret) return c.json({ error: "unauthorized" }, 401);
     const db = await deps.db();
     const now = deps.now();
     const day = utcDay(now.getTime());
@@ -34,12 +38,6 @@ export function cronRoutes(deps: Deps) {
     await db.insert(tideDays).values({ day, tide: tideForDay(day), decayedCount: decayed })
       .onConflictDoUpdate({ target: tideDays.day, set: { decayedCount: decayed, ranAt: now } });
     return c.json({ day, tide: tideForDay(day), washedAshore: decayed });
-  });
-  // TEMP diagnostic: shape of the moved Authorization value only (type, length, first 7 chars).
-  r.get("/diag", (c) => {
-    let v: unknown; try { v = (JSON.parse(c.req.header("x-vercel-sc-headers") ?? "{}") as Record<string, unknown>).Authorization; } catch { v = "unparseable"; }
-    const str = typeof v === "string" ? v : JSON.stringify(v) ?? "";
-    return c.json({ type: Array.isArray(v) ? "array" : typeof v, len: str.length, head: str.slice(0, 7) });
   });
   return r;
 }

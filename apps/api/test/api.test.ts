@@ -223,3 +223,6 @@ t2("bearer reads Authorization directly or from x-vercel-sc-headers", () => {
   e2(bearer(new Headers({ "x-vercel-sc-headers": "nope" }))).toBeUndefined();
   e2(bearer(new Headers())).toBeUndefined();
 });
+t2("bearer prefers x-cron-secret", () => {
+  e2(bearer(new Headers({ "x-cron-secret": " s3 ", authorization: "Bearer other" }))).toBe("s3");
+});
