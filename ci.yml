@@ -1,0 +1,91 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Initial bundle budget (400 KB gzip, excluding lazy audio)
+        run: node scripts/check-bundle-budget.mjs
+  sim-parity:
+    name: Sim parity (Node vs ${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { browser: [chromium, firefox, webkit] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node scripts/sim-parity.mjs 1000 ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-${{ matrix.browser }}
+          path: .parity/report-*.json
+  e2e:
+    name: Playwright (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { project: [chromium, firefox, webkit, pixel7, iphone14] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.project == 'iphone14' && 'webkit' || (matrix.project == 'pixel7' && 'chromium' || matrix.project) }}
+      - run: npm run e2e:build
+      - run: npx playwright test --project=${{ matrix.project }}
+        env: { CI: "1" }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-${{ matrix.project }}
+          path: playwright-report
+  android:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npm run build -w @driftmail/web
+        env:
+          VITE_API_BASE: ${{ vars.DRIFTMAIL_PUBLIC_URL }}
+      - run: npx cap sync android
+        working-directory: apps/web
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: apps/web/android
+      - uses: actions/upload-artifact@v4
+        with: { name: driftmail-debug-apk, path: apps/web/android/app/build/outputs/apk/debug/*.apk }
+  ios:
+    name: iOS project compiles (simulator, unsigned)
+    runs-on: macos-14
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build -w @driftmail/web
+      - run: npx cap sync ios
+        working-directory: apps/web
+      - run: xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -20
+        working-directory: apps/web/ios/App
