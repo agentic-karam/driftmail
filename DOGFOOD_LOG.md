@@ -57,3 +57,5 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T02:05Z | P1/P5 | Connecting GitHub | PERMISSION_PROMPT (approved) | Owner gave their GitHub sign-in via the connect card; repo Karamveer200/driftmail (private, empty) already existed. |
 | 2026-11-10T02:06Z | P1/P5 | git push to GitHub | TOOL_FAILURE | Push rejected: OAuth sign-in lacks the `workflow` scope, so any commit touching .github/workflows is refused. |
 | 2026-11-10T02:07Z | P1/P5 | git push to GitHub | RECOVERY | Rewrote a push branch without .github/workflows (filter-branch), pushed it as main; CI file to be added through the GitHub web editor in the browser (matches owner's "GitHub via browser" preference). |
+| 2026-11-10T02:08Z | P1/P5 | Adding ci.yml via browser | BROWSER_ISSUE | First browser attempt refused: prefilled new-file URL (5.6 KB, URL-encoded YAML) rejected as "not an http or https address". Retried with the file uploaded from the Library instead. |
+| 2026-11-10T02:08Z | P1/P5 | Adding ci.yml via browser | PERMISSION_PROMPT (pending) | Browser use on github.com waiting for owner approval. |
