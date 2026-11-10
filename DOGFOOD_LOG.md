@@ -31,3 +31,10 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T02:08Z | 3 | Visual review | TOOL_FAILURE | Can't view my own sandbox screenshots directly; had to save them (quietly) to the Library and hand them to a vision subagent. |
 | 2026-11-10T02:12Z | 3 | Visual review | RECOVERY | Fixed: level pinned left on desktop (camera bounds now expand and centre), uncork scroll rendered as a blank square, low-contrast pause button. |
 | 2026-11-10T02:16Z | 3 | Visual review | JUDGMENT_CALL | Second vision review claimed the level was still pinned left; measured canvas pixels instead (content spans x=256..1176 of 1440, centred). Trusted the measurement. |
+| 2026-11-10T02:30Z | 4 | Schema | JUDGMENT_CALL | players + devices (many devices per player) so anonymous identity upgrades cleanly; replays gzip in bytea; stripe_events table for webhook idempotency. |
+| 2026-11-10T02:40Z | 4 | Local DB | JUDGMENT_CALL | No Neon access yet, so integration tests run on PGlite (in-process Postgres) with the checked-in migrations; same SQL, including the recursive CTE. |
+| 2026-11-10T02:48Z | 4 | API tests | TOOL_FAILURE | Share-link test expected a second link holder to be refused; implementation makes the bottle public after the friend's first catch. |
+| 2026-11-10T02:49Z | 4 | API tests | JUDGMENT_CALL | Kept the implementation (friend gets first catch, then it joins the open chain) and fixed the test. |
+| 2026-11-10T02:50Z | 4 | Typecheck | TOOL_FAILURE | `Db` typed with `any` relations made `db.query.*` possibly undefined. RECOVERY: typed with ExtractTablesWithRelations<Schema>. |
+| 2026-11-10T02:52Z | 4/6 | Chaos (local) | RECOVERY | Tampered replays (edited score, edited inputs) rejected with 422; same Stripe webhook 5x grants exactly once (4 duplicates). Both as automated tests on PGlite; to be re-run against Neon. |
+| 2026-11-10T02:55Z | 5 | Vercel config | JUDGMENT_CALL | Single Vercel project: static web + one Hono function at api/index.ts; build migrates the deployment's DB first. Unverified until I have a Vercel project. |
