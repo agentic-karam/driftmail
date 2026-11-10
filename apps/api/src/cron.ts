@@ -24,7 +24,8 @@ export function cronRoutes(deps: Deps) {
     if (!raw) return c.json({ set: false });
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
     const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    return c.json({ set: true, length: raw.length, sha8: hex.slice(0, 8) });
+    const auth = c.req.header("authorization") ?? "";
+    return c.json({ set: true, length: raw.length, sha8: hex.slice(0, 8), authHeaderLen: auth.length, authScheme: auth.split(" ")[0] ?? "" });
   });
   return r;
 }
