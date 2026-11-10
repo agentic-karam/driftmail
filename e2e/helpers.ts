@@ -23,8 +23,13 @@ export async function playRun(page: Page, isMobile: boolean): Promise<void> {
     await page.waitForTimeout(1200);
     await page.dispatchEvent("#stage canvas", "pointerup", { pointerType: "touch", pointerId: 7, clientX: x, clientY: y - 60, isPrimary: true });
   } else {
+    await page.bringToFront(); // a second context can leave this page backgrounded (rAF paused) on WebKit
     await page.keyboard.down("KeyW");
-    await page.waitForTimeout(1200);
+    // Hold until the sim has advanced and the player moved, rather than a fixed sleep (slow CI WebKit).
+    await expect.poll(async () => {
+      const p = await page.evaluate(() => (window as any).driftmailE2E.probe());
+      return p.tick > before.tick && p.y !== before.y;
+    }, { timeout: 10_000 }).toBe(true);
     await page.keyboard.up("KeyW");
   }
   const after = await page.evaluate(() => (window as any).driftmailE2E.probe());
