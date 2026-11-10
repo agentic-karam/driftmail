@@ -78,7 +78,7 @@ jobs:
         with: { name: driftmail-debug-apk, path: apps/web/android/app/build/outputs/apk/debug/*.apk }
   ios:
     name: iOS project compiles (simulator, unsigned)
-    runs-on: macos-14
+    runs-on: macos-latest
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
