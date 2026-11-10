@@ -16,3 +16,4 @@ apps/web/android/app/src/main/assets/public/
 .parity/
 .load/
 .lighthouse/
+apps/api/dist/
