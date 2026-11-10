@@ -87,5 +87,7 @@ jobs:
       - run: npm ci && npm run build -w @driftmail/web
       - run: npx cap sync ios
         working-directory: apps/web
-      - run: xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -20
-        working-directory: apps/web/ios/App
+      - run: bash scripts/ci-ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-xcodebuild-log, path: "${{ runner.temp }}/xcodebuild.log" }
