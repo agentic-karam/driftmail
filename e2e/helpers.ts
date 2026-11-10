@@ -50,6 +50,7 @@ export async function placeAndSeal(page: Page, opts: { note: string; friend?: bo
   if (opts.friend) await page.getByLabel(/Seal it for a friend/).check();
   const log: string[] = [];
   page.on("console", (m) => log.push(`console.${m.type()}: ${m.text()}`));
+  page.on("pageerror", (e) => log.push(`pageerror: ${e.message}\n${e.stack ?? ""}`));
   page.on("request", (r) => { if (r.url().includes("/api/")) log.push(`req ${r.method()} ${r.url()} ${r.postData()?.length ?? 0}B`); });
   page.on("requestfinished", (r) => { if (r.url().includes("/api/")) log.push(`done ${r.url()}`); });
   page.on("requestfailed", (r) => log.push(`FAILED ${r.url()} ${r.failure()?.errorText}`));

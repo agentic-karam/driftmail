@@ -204,7 +204,7 @@ function renderSeal(src: BottleSource, parent: Bottle, result: RunResult, replay
   seal.onclick = async () => {
     if (!spot) return;
     seal.disabled = true;
-    audio.play("swell"); haptic([10, 60, 30]);
+    try { audio.play("swell"); haptic([10, 60, 30]); } catch (err) { console.warn("seal feedback failed", err); } // feedback must never block the seal
     try {
       const out = await src.seal({ parentId: parent.id === "root" ? null : parent.id, replay, result, placement: { kind, ...spot }, note: note.value, forFriend: friend.checked });
       renderSealed(out.bottle, out.shareUrl);
