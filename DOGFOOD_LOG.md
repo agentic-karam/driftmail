@@ -17,3 +17,10 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T01:08Z | 1 | Design tokens | JUDGMENT_CALL | Palette: deep-sea navy + bioluminescent cyan accent + seafoam success. Rationale in README. |
 | 2026-11-10T01:10Z | 1 | Lint | TOOL_FAILURE | eslint no-undef on console/process in node scripts. |
 | 2026-11-10T01:11Z | 1 | Lint | RECOVERY | Added `globals` and a node-globals block for scripts/configs/api. |
+| 2026-11-10T01:20Z | 2 | Sim design | JUDGMENT_CALL | All sim math is integer fixed-point (1/256 px) with a hard-coded 32-direction table; only Math.sqrt (IEEE correctly rounded) is used. Avoids engine-specific Math.sin/cos. |
+| 2026-11-10T01:21Z | 2 | Chain design | JUDGMENT_CALL | Level geometry depends only on the root seed so every ancestor's ghost fits the walls; the Tide changes population, and up to 5 ancestor traps/gifts stack, so deeper chains get harder. |
+| 2026-11-10T01:24Z | 2 | Unit tests | TOOL_FAILURE | Tide test caught a real bug: "no repeat" check compared against yesterday's raw pick, not yesterday's adjusted tide. |
+| 2026-11-10T01:25Z | 2 | Unit tests | RECOVERY | Rewrote rotation as shuffled 6-day permutations with a boundary swap; 400-day test passes. |
+| 2026-11-10T01:27Z | 2 | Browser parity | RECOVERY | 1,000/1,000 seeds identical in Node 24 and headless Chromium 158 (master seed 1153227191). |
+| 2026-11-10T01:29Z | 2 | Browser parity | TOOL_FAILURE | Firefox/WebKit cannot launch in the sandbox: missing libgtk-3/libXcursor and no root for `playwright install-deps`. |
+| 2026-11-10T01:30Z | 2 | Browser parity | JUDGMENT_CALL | Firefox and WebKit parity moved to a CI matrix job (`--with-deps` on GitHub runners). |
