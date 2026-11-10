@@ -18,6 +18,9 @@ end
 target 'App' do
   capacitor_pods
   # Add your Pods here
+  # The AdMob plugin (6.x) uses the UMP 2.x Swift names (UMPConsentStatus...). UMP 3.0 renamed them
+  # and Google-Mobile-Ads-SDK 11.3.0 allows it, so CocoaPods picks 3.x and the plugin stops compiling.
+  pod 'GoogleUserMessagingPlatform', '~> 2.7'
 end
 
 post_install do |installer|

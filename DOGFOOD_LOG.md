@@ -108,3 +108,8 @@ Event types: PERMISSION_PROMPT, TOOL_FAILURE, BROWSER_ISSUE, RECOVERY, JUDGMENT_
 | 2026-11-10T05:06Z | P8 | WebKit cannot launch in this sandbox (missing libx264 etc.), so WebKit failures can only be reproduced in CI | BROWSER_ISSUE |
 | 2026-11-10T05:33Z | P8 | CI fully green on b5f66b5 (5 Playwright projects, 3 sim parity, APK). But iOS job is green only via continue-on-error: xcodebuild BUILD FAILED emitting CapacitorCommunityAdmob module (pins Google-Mobile-Ads-SDK 11.3.0) on Xcode 26.6; real error hidden by `| tail -20` | TOOL_FAILURE |
 | 2026-11-10T05:34Z | P8 | Added scripts/ci-ios.sh (full log + error grep); ci.yml step must be switched via browser since sign-in lacks workflow scope | JUDGMENT_CALL |
+| 2026-11-10T05:36Z | P8 | Browser edit of ci.yml (iOS step) on github.com | PERMISSION_PROMPT (pending, unanswered) |
+| 2026-11-10T05:40Z | P8 | Browser edit of ci.yml (iOS step) | PERMISSION_PROMPT (approved after timeout) |
+| 2026-11-10T05:44Z | P8 | ci.yml iOS step now runs scripts/ci-ios.sh + uploads full log (commit 63e3a26 via browser, verified on origin) | RECOVERY |
+| 2026-11-10T22:28Z | P8 | Owner resumed Driftmail after stopping it the night before | JUDGMENT_CALL |
+| 2026-11-10T22:33Z | P8 | iOS compile root cause from the full log: ConsentExecutor.swift "'UMPConsentStatus' has been renamed to 'ConsentStatus'" (CocoaPods resolved GoogleUserMessagingPlatform 3.x, admob 6.2.0 needs 2.x). Pinned UMP ~> 2.7 in Podfile | RECOVERY |
